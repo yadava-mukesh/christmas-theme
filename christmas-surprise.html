@@ -137,41 +137,140 @@ let r=0;
 $("more").onclick = () => { $("love").textContent = CONFIG.reasons[r++ % CONFIG.reasons.length]; burst(innerWidth/2, innerHeight*.6); };
 
 /* Music: plays song.mp3 if you upload one, otherwise a music-box "Silent Night" */
-const N={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46};
-const phrase="G4:1.5 A4:.5 G4:1 E4:3 ";
-const TUNE=(phrase+phrase+"D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 "+
- "A4:2 A4:1 C5:1.5 B4:.5 A4:1 "+phrase+"A4:2 A4:1 C5:1.5 B4:.5 A4:1 "+phrase+
- "D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6").split(" ").map(x=>x.split(":"));
-let ctx, timer, mp3, useSynth=false, playing=false;
-function note(f,t,d){
-  [[1,.16],[2,.04]].forEach(([m,v])=>{
-    const o=ctx.createOscillator(), g=ctx.createGain();
-    o.frequency.value=f*m;
-    g.gain.setValueAtTime(0,t);
-    g.gain.linearRampToValueAtTime(v,t+.02);
-    g.gain.exponentialRampToValueAtTime(.001,t+d+.8);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+d+.9);
+
+/* MUSIC ENGINE - MP3 + SYNTH FALLBACK */
+
+const N = {
+  C4:261.63, D4:293.66, E4:329.63,
+  F4:349.23, G4:392, A4:440, B4:493.88,
+  C5:523.25, D5:587.33, E5:659.25, F5:698.46
+};
+
+const phrase = "G4:1.5 A4:.5 G4:1 E4:3";
+
+const TUNE = (
+  phrase + " " + phrase +
+  " D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 " +
+  "A4:2 A4:1 C5:1.5 B4:.5 A4:1 " +
+  phrase +
+  " A4:2 A4:1 C5:1.5 B4:.5 A4:1 " +
+  phrase +
+  " D5:2 D5:1 F5:1.5 D5:.5 B4:1 " +
+  "C5:3 E5:3 C5:1 G4:1 E4:1 " +
+  "G4:1.5 F4:.5 D4:1 C4:6"
+).trim().split(/\s+/).map(x => x.split(":"));
+
+let ctx = null;
+let timer = null;
+let mp3 = null;
+let playing = false;
+let useSynth = false;
+
+function note(freq, time, duration) {
+  if (!freq || !ctx) return;
+
+  [[1,0.12],[2,0.035]].forEach(([multiple, volume]) => {
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = freq * multiple;
+
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(volume, time + 0.04);
+    gain.gain.exponentialRampToValueAtTime(
+      0.001, time + duration + 0.6
+    );
+
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+
+    oscillator.start(time);
+    oscillator.stop(time + duration + 0.7);
   });
 }
-function synth(){
-  let t=ctx.currentTime+.1; const beat=.55;
-  TUNE.forEach(([n,d])=>{ note(N[n],t,d*beat); t+=d*beat; });
-  timer=setTimeout(synth,(t-ctx.currentTime+2)*1000);
+
+function synth() {
+  if (!playing || !ctx) return;
+
+  let time = ctx.currentTime + 0.1;
+  const beat = 0.55;
+
+  TUNE.forEach(([name, length]) => {
+    const frequency = N[name];
+    const duration = parseFloat(length) * beat;
+
+    if (frequency) {
+      note(frequency, time, duration);
+    }
+
+    time += duration;
+  });
+
+  timer = setTimeout(
+    synth,
+    Math.max(100, (time - ctx.currentTime) * 1000 + 500)
+  );
 }
-function play(){
-  playing=true; $("mute").textContent="🎵";
-  ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
-  ctx.resume();
-  if (useSynth){ clearTimeout(timer); synth(); return; }
-  mp3 = mp3 || Object.assign(new Audio("song.mp3"),{loop:true});
-  mp3.play().catch(()=>{ useSynth=true; if(playing){ clearTimeout(timer); synth(); } });
+
+async function play() {
+  if (playing) return;
+
+  playing = true;
+  $("mute").textContent = "🎵";
+
+  try {
+    ctx = ctx || new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    await ctx.resume();
+
+    if (!useSynth) {
+      mp3 = mp3 || new Audio("./song.mp3");
+      mp3.loop = true;
+      mp3.volume = 0.75;
+
+      try {
+        await mp3.play();
+        return;
+      } catch (error) {
+        console.warn("MP3 unavailable. Starting instrumental fallback.", error);
+        useSynth = true;
+      }
+    }
+
+    if (playing) synth();
+
+  } catch (error) {
+    console.error("Music error:", error);
+    playing = false;
+    $("mute").textContent = "🔇";
+  }
 }
-function stop(){
-  playing=false; $("mute").textContent="🔇";
-  clearTimeout(timer); if(mp3) mp3.pause();
-  if(ctx){ ctx.close(); ctx=null; }
+
+function stop() {
+  playing = false;
+  $("mute").textContent = "🔇";
+
+  clearTimeout(timer);
+
+  if (mp3) {
+    mp3.pause();
+    mp3.currentTime = 0;
+  }
+
+  if (ctx) {
+    ctx.close();
+    ctx = null;
+  }
 }
-$("mute").onclick = () => playing ? stop() : play();
+
+$("mute").onclick = () => {
+  if (playing) stop();
+  else play();
+};
+
 
 /* snow and hearts */
 const c=$("sky"), x=c.getContext("2d");
