@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Christmas Surprise ❤️</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;color:#fff3ee;font-family:'Cormorant Garamond',Georgia,serif;text-align:center;overflow-x:hidden;
+ background:radial-gradient(circle at 50% 0,#8d1b35,#3d0718 55%,#14020a) fixed}
+html{background:#2a0511}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:5}
+h1,h2{font-family:'Great Vibes',cursive;font-weight:400;color:#ffd9a0;text-shadow:0 0 18px #ff6b8a}
+h1{font-size:clamp(2.8rem,11vw,5.5rem);line-height:1.15}
+h2{font-size:2.6rem;margin-bottom:18px}
+#intro{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:16px;background:radial-gradient(circle,#7a1230,#1b030c);transition:opacity .8s}
+#intro.gone{opacity:0;pointer-events:none}
+#open{font-size:7rem;background:none;border:0;cursor:pointer;animation:beat 1.2s infinite}
+@keyframes beat{15%,45%{transform:scale(1.18)}30%,60%{transform:scale(1)}}
+section{max-width:640px;margin:0 auto;padding:48px 16px}
+#msg{font-size:1.45rem;line-height:1.7;white-space:pre-line;min-height:15em}
+#tree{font-size:1.5rem;line-height:1.25}
+#tree span{display:inline-block;animation:tw 1.8s infinite}
+@keyframes tw{50%{transform:scale(.7);opacity:.5}}
+#photos{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+figure{background:#fffaf3;padding:10px 10px 6px;width:250px;box-shadow:0 12px 30px #0009;transform:rotate(-3deg);transition:.3s;color:#6b1026}
+figure:nth-child(even){transform:rotate(3deg)}
+figure:hover{transform:scale(1.06)}
+figure .pic{height:260px;display:flex;align-items:center;justify-content:center;font-size:5rem;background:linear-gradient(#23365c,#8d1b35);overflow:hidden}
+figure img{width:100%;height:100%;object-fit:cover}
+figcaption{font-family:'Great Vibes',cursive;font-size:1.6rem;padding-top:6px}
+button.btn{font:inherit;font-size:1.2rem;padding:12px 28px;border-radius:40px;border:1px solid #ffd9a0;background:#b3203f;color:#fff;cursor:pointer}
+#love{font-size:1.5rem;min-height:2em;margin-top:18px}
+#mute{position:fixed;top:12px;right:12px;z-index:8;width:46px;height:46px;border-radius:50%;font-size:1.3rem;border:1px solid #ffd9a0;background:#3d0718;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="intro">
+  <h1>Someone has a surprise for you</h1>
+  <button id="open" aria-label="Open surprise">💝</button>
+  <p style="font-size:1.3rem">Tap the heart (sound on 🔊)</p>
+</div>
+<button id="mute" aria-label="Music on or off">🎵</button>
+
+<section>
+  <h1>Merry Christmas,<br><span id="to"></span> ❤️</h1>
+  <p id="count" style="font-size:1.25rem;margin-top:12px"></p>
+</section>
+<section><div id="tree"></div></section>
+<section><p id="msg"></p></section>
+<section><h2>Our little moments</h2><div id="photos"></div></section>
+<section>
+  <button class="btn" id="more">Tap for a reason I love you</button>
+  <p id="love"></p>
+  <h2 style="margin-top:36px">Forever yours,<br><span id="from"></span></h2>
+</section>
+
+<script>
+/* ===== EDIT THIS PART ===== */
+const CONFIG = {
+  to: "My Love",
+  from: "Yadava",
+  message: `This Christmas, I don't need anything under the tree.
+
+The best gift I could ask for is already in my life: you.
+
+You make ordinary days feel warm, like fairy lights on a cold night. Your smile is my favourite decoration, and your voice is my favourite song.
+
+Here's to more winters, more laughter and more of us.
+
+I love you. ❤️`,
+  reasons: [
+    "Your smile fixes my worst days.",
+    "You make me want to be better.",
+    "Home feels like wherever you are.",
+    "You listen, even to my silly stories.",
+    "With you, even silence is lovely."
+  ],
+  photos: [ // upload files with these names next to index.html
+    {file:"photo1.jpg", caption:"Where it began", icon:"🎄"},
+    {file:"photo2.jpg", caption:"My favourite smile", icon:"❤️"},
+    {file:"photo3.jpg", caption:"You and me", icon:"⛄"},
+    {file:"photo4.jpg", caption:"Many more to come", icon:"🎁"}
+  ]
+};
+/* ========================== */
+
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+$("to").textContent = q.get("to") || CONFIG.to;
+$("from").textContent = q.get("from") || CONFIG.from;
+
+CONFIG.photos.forEach(p => {
+  const f = document.createElement("figure");
+  f.innerHTML = '<div class="pic"></div><figcaption></figcaption>';
+  f.lastChild.textContent = p.caption;
+  const img = new Image();
+  img.alt = p.caption;
+  img.onload = () => f.firstChild.replaceChildren(img);
+  f.firstChild.textContent = p.icon;
+  img.src = p.file;
+  $("photos").appendChild(f);
+});
+
+// heart tree
+[1,2,3,4,5,6,7,8].forEach((n,row) => {
+  const d = document.createElement("div");
+  for (let i=0;i<n;i++){
+    const s = document.createElement("span");
+    s.textContent = row===0 ? "⭐" : ["💚","💚","❤️","💚","💛"][(row*3+i)%5];
+    s.style.animationDelay = Math.random()*2+"s";
+    d.appendChild(s);
+  }
+  $("tree").appendChild(d);
+});
+$("tree").insertAdjacentHTML("beforeend","<div>🎁🤎🎁</div>");
+
+function countdown(){
+  const now = new Date();
+  if (now.getMonth()===11 && now.getDate()>=25){ $("count").textContent="It's Christmas, and I'm thinking of you ✨"; return; }
+  let s = Math.floor((new Date(now.getFullYear(),11,25)-now)/1000);
+  $("count").textContent = `${Math.floor(s/86400)}d ${Math.floor(s/3600)%24}h ${Math.floor(s/60)%60}m ${s%60}s until Christmas`;
+}
+countdown(); setInterval(countdown,1000);
+
+let typed = false;
+function type(){
+  if (typed) return; typed = true;
+  const chars = Array.from(CONFIG.message); let i=0;
+  const t = setInterval(()=>{ $("msg").textContent += chars[i++]; if(i>=chars.length) clearInterval(t); },45);
+}
+new IntersectionObserver(e=>{ if(e[0].isIntersecting && $("intro").classList.contains("gone")) type(); }).observe($("msg"));
+
+let r=0;
+$("more").onclick = () => { $("love").textContent = CONFIG.reasons[r++ % CONFIG.reasons.length]; burst(innerWidth/2, innerHeight*.6); };
+
+/* Music: plays song.mp3 if you upload one, otherwise a music-box "Silent Night" */
+const N={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46};
+const phrase="G4:1.5 A4:.5 G4:1 E4:3 ";
+const TUNE=(phrase+phrase+"D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 "+
+ "A4:2 A4:1 C5:1.5 B4:.5 A4:1 "+phrase+"A4:2 A4:1 C5:1.5 B4:.5 A4:1 "+phrase+
+ "D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6").split(" ").map(x=>x.split(":"));
+let ctx, timer, mp3, useSynth=false, playing=false;
+function note(f,t,d){
+  [[1,.16],[2,.04]].forEach(([m,v])=>{
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.frequency.value=f*m;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(v,t+.02);
+    g.gain.exponentialRampToValueAtTime(.001,t+d+.8);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+d+.9);
+  });
+}
+function synth(){
+  let t=ctx.currentTime+.1; const beat=.55;
+  TUNE.forEach(([n,d])=>{ note(N[n],t,d*beat); t+=d*beat; });
+  timer=setTimeout(synth,(t-ctx.currentTime+2)*1000);
+}
+function play(){
+  playing=true; $("mute").textContent="🎵";
+  ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+  ctx.resume();
+  if (useSynth){ clearTimeout(timer); synth(); return; }
+  mp3 = mp3 || Object.assign(new Audio("song.mp3"),{loop:true});
+  mp3.play().catch(()=>{ useSynth=true; if(playing){ clearTimeout(timer); synth(); } });
+}
+function stop(){
+  playing=false; $("mute").textContent="🔇";
+  clearTimeout(timer); if(mp3) mp3.pause();
+  if(ctx){ ctx.close(); ctx=null; }
+}
+$("mute").onclick = () => playing ? stop() : play();
+
+/* snow and hearts */
+const c=$("sky"), x=c.getContext("2d");
+function size(){ c.width=innerWidth; c.height=innerHeight; }
+size(); addEventListener("resize",size);
+const flakes=Array.from({length:90},(_,i)=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,s:Math.random()*3+1,h:i%9===0}));
+let sparks=[];
+function burst(px,py){ for(let i=0;i<24;i++) sparks.push({x:px,y:py,vx:(Math.random()-.5)*7,vy:-Math.random()*7,life:80}); }
+(function draw(){
+  x.clearRect(0,0,c.width,c.height);
+  flakes.forEach(f=>{
+    f.y+=f.s*.35; f.x+=Math.sin(f.y/40)*.4;
+    if(f.y>c.height+20){ f.y=-20; f.x=Math.random()*c.width; }
+    if(f.h){ x.font=(f.s*5+8)+"px serif"; x.fillText("❤️",f.x,f.y); }
+    else { x.fillStyle="rgba(255,255,255,.8)"; x.beginPath(); x.arc(f.x,f.y,f.s,0,7); x.fill(); }
+  });
+  sparks=sparks.filter(p=>p.life-->0);
+  sparks.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=.15; x.font="18px serif"; x.fillText("💖",p.x,p.y); });
+  requestAnimationFrame(draw);
+})();
+
+$("open").onclick = () => {
+  play(); $("intro").classList.add("gone"); burst(innerWidth/2,innerHeight/2);
+  setTimeout(()=>{ const b=$("msg").getBoundingClientRect(); if(b.top<innerHeight) type(); },900);
+};
+</script>
+</body>
+</html>
